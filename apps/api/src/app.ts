@@ -12,6 +12,12 @@ export function createApp() {
   const app = express();
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
+  app.set("etag", false);
+  // Every response is private user data: no browser, proxy or CDN may cache it.
+  app.use((_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
 
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
   app.use("/api/auth", authRouter);

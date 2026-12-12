@@ -23,6 +23,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
     credentials: "include",
+    cache: "no-store", // private data: never serve a cached list or answer
     headers: isForm ? init.headers : { "content-type": "application/json", ...init.headers },
   });
   const data = await res.json().catch(() => ({}));

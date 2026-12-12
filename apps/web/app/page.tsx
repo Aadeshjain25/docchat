@@ -59,7 +59,7 @@ export default function Home() {
       </header>
       <div className="flex min-h-0 flex-1">
         <aside className="w-80 shrink-0 overflow-y-auto border-r border-zinc-200 p-4">
-          <DocumentList docs={docs} onChange={loadDocs} />
+          <DocumentList docs={docs} onChange={loadDocs} onRemoved={(id) => setDocs((d) => d.filter((x) => x.id !== id))} />
         </aside>
         <main className="min-w-0 flex-1">
           <ChatPanel key={user.id} userId={user.id} hasReadyDocs={docs.some((d) => d.status === "ready")} />

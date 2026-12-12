@@ -9,7 +9,15 @@ const badge: Record<Doc["status"], string> = {
   failed: "bg-red-100 text-red-800",
 };
 
-export function DocumentList({ docs, onChange }: { docs: Doc[]; onChange: () => void }) {
+export function DocumentList({
+  docs,
+  onChange,
+  onRemoved,
+}: {
+  docs: Doc[];
+  onChange: () => void;
+  onRemoved: (id: string) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +45,8 @@ export function DocumentList({ docs, onChange }: { docs: Doc[]; onChange: () => 
     if (!window.confirm(`Delete "${doc.title}" permanently? This removes the file text and all its search data.`)) return;
     try {
       await api(`/documents/${doc.id}`, { method: "DELETE" });
-      onChange();
+      onRemoved(doc.id); // drop it from the list immediately
+      onChange(); // then refetch to confirm
     } catch (e) {
       setError(e instanceof Error ? e.message : "Delete failed");
     }
