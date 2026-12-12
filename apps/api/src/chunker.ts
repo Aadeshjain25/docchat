@@ -8,10 +8,6 @@ export function isTableRow(line: string) {
   return line.includes("\t") || (line.match(/\|/g)?.length ?? 0) >= 2 || line.trim().split(/\s{2,}/).length >= 3;
 }
 
-/**
- * Page-aware chunker. Never splits a line, never crosses a page (so every chunk has one exact page),
- * and when a table continues into a new chunk, repeats the table's header row so the rows keep their meaning.
- */
 /** Split a line longer than MAX_CHARS at sentence ends (or spaces), so no chunk exceeds the embedding input limit. */
 export function splitLongLine(line: string, max = MAX_CHARS): string[] {
   const parts: string[] = [];
@@ -28,6 +24,11 @@ export function splitLongLine(line: string, max = MAX_CHARS): string[] {
   return parts;
 }
 
+/**
+ * Page-aware chunker. Never crosses a page (so every chunk has one exact page), keeps lines whole except
+ * lines longer than MAX_CHARS, which are split on sentence or space boundaries, and when a table continues
+ * into a new chunk, repeats the table's header row so the rows keep their meaning.
+ */
 export function chunkPages(pages: Page[]): Chunk[] {
   const chunks: Chunk[] = [];
   for (const { page, text } of pages) {

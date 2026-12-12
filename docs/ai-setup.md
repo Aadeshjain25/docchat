@@ -92,10 +92,27 @@ broke on routes with a URL parameter (`/:id`). I caught both by typechecking bef
 in Windows PowerShell 5.1, and the terminal output made that obvious. From then on I asked for PowerShell
 syntax.
 
-**5. Infrastructure assumptions.** The Docker Compose file mapped Postgres to port 5432, which a native
+**5. The production start command crashed on Render.** The first deploy exited with `tsx: not found`.
+The start script runs the API through `tsx`, which was a dev dependency, and with `NODE_ENV=production`
+Render's `npm install` skipped dev dependencies. I read the Render log, set the build command to
+`npm install --include=dev`, and redeployed.
+
+**6. A deleted document stayed in the list until a refresh.** I caught this while recording the demo. The
+delete itself worked on the server (the cascade test proves the data is gone), but the list still showed
+the document, which undermines the whole "when I delete, it's gone" promise. The fix: the UI removes the
+document immediately and then refetches, and every API response is now sent with `Cache-Control: no-store`
+(ETags off) and fetched with `no-store`, so no browser or proxy can cache private data.
+
+**7. Infrastructure assumptions.** The Docker Compose file mapped Postgres to port 5432, which a native
 Windows Postgres on my machine already used. The result was a confusing "password authentication failed for
 user docchat". I moved the container to host port 5433. Separately, the first commit had a local-only
 placeholder DB password. GitGuardian flagged it, and I moved it to an untracked `.env`.
+
+## Deployment
+
+- **Live:** https://docchat-dun.vercel.app
+- Neon Postgres with pgvector, the Express API on Render, and the Next.js app on Vercel. The browser only
+  talks to Vercel, and `/api/*` is proxied to Render, so the session cookie stays first-party.
 
 ## How I verified it
 
@@ -111,3 +128,7 @@ placeholder DB password. GitGuardian flagged it, and I moved it to an untracked 
 - A question about something that isn't in the document shows "I couldn't find this in your documents."
 - Re-uploading a file with the same name shows `v2`, and answers come only from the new content.
 - A second account sees none of the first account's documents or chat.
+
+**Live smoke test** on https://docchat-dun.vercel.app: signup, PDF upload to `ready`, a cited answer with
+page and quote, a refusal for a missing fact, a v2 re-upload, delete (the document disappears immediately), and
+a second account that sees nothing. I recorded this flow for the demo video.
