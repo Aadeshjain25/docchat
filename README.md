@@ -4,7 +4,7 @@ Sign up, upload your PDFs, text or markdown files, and ask questions in plain la
 cites the document and page it came from, with the exact quote. If the documents don't support an
 answer, DocChat says **"I couldn't find this in your documents."** instead of guessing.
 
-Built from scratch for the ViralLens take-home: Next.js + Tailwind frontend, Express + TypeScript backend,
+I built this from scratch for the ViralLens take-home: Next.js + Tailwind frontend, Express + TypeScript backend,
 Postgres + pgvector, Google Gemini for embeddings and answers. No RAG framework (no LangChain or LlamaIndex): the
 chunking, retrieval, abstain logic and citation checks are all in `apps/api/src`.
 
@@ -38,7 +38,7 @@ Tests (needs the DB and a Gemini key): `cd apps/api; npm test`
 ```
 Browser ──> Next.js (apps/web) ── /api/* rewrite ──> Express (apps/api) ──> Postgres + pgvector
                                                            │
-                                                           └──> Gemini (gemini-embedding-001 @ 1536 dims, gemini-3.6-flash)
+                                                           └──> Gemini (gemini-embedding-001 @ 1536 dims, gemini-3.5-flash-lite, minimal thinking)
 
 Upload:  file (memory only) → pdf-parse per page → page-aware chunker → embeddings
          → chunks(user_id, page, content, embedding, tsvector) → status = ready
@@ -56,7 +56,7 @@ Ask:     question → hybrid search over THIS user's READY chunks
 
 ## How each user concern is handled
 
-| What users said | What we built |
+| What users said | What I built |
 |---|---|
 | "A wrong answer is worse than no answer… show where it came from" | Three refusal gates (above). Every answer shows `document · page` and the exact quote. Quotes are checked against the stored chunk text in code; the model's word is not trusted. |
 | "My documents are private" | Every query filters by the `user_id` from the signed session cookie, never from the request. Search filters by user **before** ranking. Another user's document id returns 404. Chat is not stored on the server. Test: `privacy.test.ts` "another user cannot list, delete, or retrieve my documents". |
@@ -67,16 +67,19 @@ Ask:     question → hybrid search over THIS user's READY chunks
 
 ## Decisions and trade-offs
 
+The principle behind every decision: for someone who acts on these answers, a confident wrong answer is the worst possible outcome. So the system is built to prove each answer or decline to give one.
+
+
 - **Refusing beats guessing.** This costs some answerable questions (false refusals) in exchange for never showing an unsupported answer. The similarity threshold is configurable (`MIN_SIMILARITY`).
 - **Exact vector search, no HNSW index.** An approximate index filters *after* the nearest-neighbour scan, so a user with few documents in a big table can get zero results. An exact scan over one user's chunks is fast at this scale and keeps "filter by user first" true.
 - **Full-text search uses an OR of keywords.** `websearch_to_tsquery` ANDs every word, so a natural question rarely matches.
 - **Reciprocal rank fusion isn't used as a confidence score.** RRF is rank-based, so the refusal gate uses the raw cosine similarity and keyword hits instead.
-- **The original file is not kept.** Less to leak and less to delete. The trade-off: users can't re-download originals and we can't re-process without a re-upload.
-- **Chat history isn't stored on the server.** Nothing derived from a deleted document can linger in old answers. The trade-off: each question is answered on its own (no follow-ups like "what about the second one?").
+- **The original file is not kept.** Less to leak and less to delete. The trade-off: users can't re-download originals and the app can't re-process without a re-upload.
+- **Chat history isn't stored on the server (client-only by design).** It lives in the browser tab's sessionStorage, keyed by user, survives a refresh, and is wiped on logout. Nothing derived from a deleted document can linger in old answers. The trade-off: each question is answered on its own (no follow-ups like "what about the second one?").
 - **Same-origin API via a Next.js rewrite.** The session cookie is first-party (httpOnly, SameSite=Lax), so it works in browsers that block third-party cookies.
 - **Background processing runs in the API process.** Simple, but a crash mid-processing marks the document `failed` on restart and the user has to upload again.
 
-## What we chose not to build (and why)
+## What I chose not to build (and why)
 
 - **Postgres row-level security.** App-level scoping plus a cross-user test was the priority in 48 hours. RLS is the next defence-in-depth step (needs a separate non-owner DB role).
 - **Cloud deployment.** Local `docker compose` + two dev servers instead. Time went to correctness and privacy.
@@ -92,7 +95,7 @@ Ask:     question → hybrid search over THIS user's READY chunks
 3. **A quote can be real but the answer still wrong.** Verification proves the quote exists, not that the model reasoned correctly from it. Showing the quote next to the answer is the mitigation.
 4. **Version matching by file name.** A renamed new version is treated as a separate document, so both answer. An explicit "upload new version" action would fix this.
 5. **Backups.** Hard delete removes data from the live database, but database backups or snapshots (e.g. a managed provider's point-in-time restore) keep it until they expire.
-6. **Abuse and cost.** Open sign-up spends our Gemini quota; free-tier rate limits also slow ingestion of long PDFs (we back off and retry on 429). It needs rate limits and quotas before a public launch.
+6. **Abuse and cost.** Open sign-up spends the Gemini quota; free-tier rate limits also slow ingestion of long PDFs (the API backs off and retries on 429). It needs rate limits and quotas before a public launch.
 
 ## Repo notes
 
