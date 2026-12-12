@@ -8,7 +8,7 @@ I built this from scratch for the ViralLens take-home: Next.js + Tailwind fronte
 Postgres + pgvector, Google Gemini for embeddings and answers. No RAG framework (no LangChain or LlamaIndex): the
 chunking, retrieval, abstain logic and citation checks are all in `apps/api/src`.
 
-**Live demo:** LIVE_URL_HERE
+**Live demo:** https://docchat-dun.vercel.app
 (Free tier: the first request after the app has been idle can take about 50 seconds while the API wakes up.)
 
 ## Run it locally
@@ -35,6 +35,14 @@ npm run dev
 Open http://localhost:3000. The API creates its tables on startup.
 
 Tests (needs the DB and a Gemini key): `cd apps/api; npm test`
+
+## How it is deployed
+
+- **Database:** Neon Postgres (pgvector). The API creates the extension and tables on startup.
+- **API:** Render web service, root directory `apps/api`, build `npm install --include=dev`, start `npm start`.
+  Env vars: `DATABASE_URL` (Neon, `sslmode=require`), `JWT_SECRET`, `GEMINI_API_KEY`, `CHAT_MODEL=gemini-3.5-flash-lite`, `NODE_ENV=production` (makes the session cookie `secure`).
+- **Web:** Vercel, root directory `apps/web`, env var `API_URL` = the Render URL. The browser only talks to Vercel;
+  `/api/*` is proxied to Render, so the session cookie stays first-party.
 
 ## How it works
 
