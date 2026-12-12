@@ -8,7 +8,10 @@ I built this from scratch for the ViralLens take-home: Next.js + Tailwind fronte
 Postgres + pgvector, Google Gemini for embeddings and answers. No RAG framework (no LangChain or LlamaIndex): the
 chunking, retrieval, abstain logic and citation checks are all in `apps/api/src`.
 
-## Run it
+**Live demo:** LIVE_URL_HERE
+(Free tier: the first request after the app has been idle can take about 50 seconds while the API wakes up.)
+
+## Run it locally
 
 Requirements: Node 20+, Docker Desktop, a Gemini API key (https://aistudio.google.com/apikey).
 
@@ -82,7 +85,6 @@ The principle behind every decision: for someone who acts on these answers, a co
 ## What I chose not to build (and why)
 
 - **Postgres row-level security.** App-level scoping plus a cross-user test was the priority in 48 hours. RLS is the next defence-in-depth step (needs a separate non-owner DB role).
-- **Cloud deployment.** Local `docker compose` + two dev servers instead. Time went to correctness and privacy.
 - **A formal eval set.** Four behaviour tests cover privacy, delete, versioning and injection. A 15-question eval on table-heavy PDFs is the next step to tune `MIN_SIMILARITY`.
 - **OCR for scanned PDFs.** Files with no text layer fail with a clear message.
 - **DOCX, spreadsheets, multi-turn chat, streaming answers.** Streaming conflicts with verifying citations before showing the answer.
@@ -95,7 +97,9 @@ The principle behind every decision: for someone who acts on these answers, a co
 3. **A quote can be real but the answer still wrong.** Verification proves the quote exists, not that the model reasoned correctly from it. Showing the quote next to the answer is the mitigation.
 4. **Version matching by file name.** A renamed new version is treated as a separate document, so both answer. An explicit "upload new version" action would fix this.
 5. **Backups.** Hard delete removes data from the live database, but database backups or snapshots (e.g. a managed provider's point-in-time restore) keep it until they expire.
-6. **Abuse and cost.** Open sign-up spends the Gemini quota; free-tier rate limits also slow ingestion of long PDFs (the API backs off and retries on 429). It needs rate limits and quotas before a public launch.
+6. **Concurrent re-uploads.** Two uploads of the same file name at the same moment can get the same version number (there is no unique constraint on name + version yet), so neither replaces the other and both can answer.
+7. **Account enumeration and brute force.** Signup says "an account with this email already exists", which reveals registered emails, and login has no rate limiting yet.
+8. **Abuse and cost.** Open sign-up spends the Gemini quota; free-tier rate limits also slow ingestion of long PDFs (the API backs off and retries on 429). It needs rate limits and quotas before a public launch.
 
 ## Repo notes
 
