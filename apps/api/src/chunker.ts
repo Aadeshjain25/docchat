@@ -12,10 +12,30 @@ export function isTableRow(line: string) {
  * Page-aware chunker. Never splits a line, never crosses a page (so every chunk has one exact page),
  * and when a table continues into a new chunk, repeats the table's header row so the rows keep their meaning.
  */
+/** Split a line longer than MAX_CHARS at sentence ends (or spaces), so no chunk exceeds the embedding input limit. */
+export function splitLongLine(line: string, max = MAX_CHARS): string[] {
+  const parts: string[] = [];
+  let rest = line;
+  while (rest.length > max) {
+    const window = rest.slice(0, max);
+    let cut = Math.max(window.lastIndexOf(". "), window.lastIndexOf("? "), window.lastIndexOf("! "));
+    if (cut < max / 2) cut = window.lastIndexOf(" ");
+    if (cut < max / 2) cut = max - 1; // no good boundary: hard cut
+    parts.push(rest.slice(0, cut + 1).trim());
+    rest = rest.slice(cut + 1);
+  }
+  if (rest.trim()) parts.push(rest.trim());
+  return parts;
+}
+
 export function chunkPages(pages: Page[]): Chunk[] {
   const chunks: Chunk[] = [];
   for (const { page, text } of pages) {
-    const lines = text.split(/\r?\n/).map((l) => l.replace(/\s+$/, "")).filter((l) => l.trim());
+    const lines = text
+      .split(/\r?\n/)
+      .map((l) => l.replace(/\s+$/, ""))
+      .filter((l) => l.trim())
+      .flatMap((l) => splitLongLine(l));
     let buf: string[] = [];
     let size = 0;
     let tableHeader: string | null = null;
