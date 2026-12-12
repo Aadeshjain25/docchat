@@ -6,6 +6,7 @@ import { authRouter } from "./auth";
 import { documentsRouter } from "./documents";
 import { chatRouter } from "./chat";
 import { AppError } from "./errors";
+import { GeminiError } from "./llm";
 
 export function createApp() {
   const app = express();
@@ -20,6 +21,10 @@ export function createApp() {
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof AppError) return res.status(err.status).json({ error: err.message });
     if (err instanceof ZodError) return res.status(400).json({ error: err.issues[0]?.message ?? "Invalid input" });
+    if (err instanceof GeminiError) {
+      console.error(err.message);
+      return res.status(503).json({ error: "The AI service is busy or unavailable right now. Please try again in a minute." });
+    }
     if (err instanceof multer.MulterError) return res.status(400).json({ error: "File too large (max 15 MB)" });
     // Never log request bodies: they may contain document text or questions.
     console.error(err instanceof Error ? err.message : err);

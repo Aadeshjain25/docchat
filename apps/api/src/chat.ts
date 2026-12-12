@@ -73,10 +73,11 @@ export async function answer(userId: string, question: string) {
   try {
     json = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, ""));
   } catch {
-    // malformed output is treated as "not answerable"
+    console.error(`chat: model returned non-JSON output (${raw.length} chars), treating as not answerable`);
   }
   const parsed = modelOutput.safeParse(json);
   // Gate 2: the model says the sources do not answer it.
+  if (!parsed.success) console.error("chat: model JSON failed validation", parsed.error.issues[0]?.message);
   if (!parsed.success || !parsed.data.answerable || !parsed.data.answer.trim()) return refuse("model_abstained");
   // Gate 3: every shown citation must be a verbatim quote from a retrieved chunk.
   const citations = verifyCitations(parsed.data.citations, sources);
