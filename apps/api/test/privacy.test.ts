@@ -1,6 +1,7 @@
-// Run with: npm test  (needs the database running and OPENAI_API_KEY in .env)
+// Run with: npm test  (needs the database running and GEMINI_API_KEY in .env)
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import type { Server } from "node:http";
 import { createApp } from "../src/app";
 import { ensureSchema, pool } from "../src/db";
@@ -24,7 +25,7 @@ async function signup() {
   const r = await fetch(`${base}/api/auth/signup`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, password: "password123" }),
+    body: JSON.stringify({ email, password: randomBytes(16).toString("hex") }),
   });
   assert.equal(r.status, 201);
   const cookie = r.headers.get("set-cookie")!.split(";")[0];

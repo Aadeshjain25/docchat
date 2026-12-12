@@ -19,7 +19,7 @@ export function keywordQuery(q: string) {
  * Vector + full-text results are merged with reciprocal rank fusion (k = 60).
  */
 export async function search(userId: string, question: string, limit = 8): Promise<Hit[]> {
-  const [qvec] = await embed([question]);
+  const [qvec] = await embed([question], "RETRIEVAL_QUERY");
   const kw = keywordQuery(question);
   const r = await pool.query(
     `WITH scope AS (
