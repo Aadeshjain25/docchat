@@ -1,13 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, type ChatAnswer } from "@/lib/api";
 
 type Turn = { question: string; answer?: ChatAnswer; error?: string };
 
-export function ChatPanel({ hasReadyDocs }: { hasReadyDocs: boolean }) {
-  // History lives only in this browser tab; the server does not store questions or answers.
-  const [turns, setTurns] = useState<Turn[]>([]);
+export const chatStorageKey = (userId: string) => `docchat:chat:${userId}`;
+
+function loadTurns(userId: string): Turn[] {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(chatStorageKey(userId)) ?? "[]") as Turn[];
+    // A question that was in flight when the page reloaded will never get its answer.
+    return saved.map((t) => (t.answer || t.error ? t : { ...t, error: "Interrupted by a page reload. Please ask again." }));
+  } catch {
+    return [];
+  }
+}
+
+export function ChatPanel({ userId, hasReadyDocs }: { userId: string; hasReadyDocs: boolean }) {
+  // History is client-only by design: kept in this tab's sessionStorage, per user, and never stored on the server.
+  const [turns, setTurns] = useState<Turn[]>(() => (typeof window === "undefined" ? [] : loadTurns(userId)));
+  useEffect(() => {
+    sessionStorage.setItem(chatStorageKey(userId), JSON.stringify(turns));
+  }, [userId, turns]);
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
 

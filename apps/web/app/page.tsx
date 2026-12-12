@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError, type Doc, type User } from "@/lib/api";
 import { DocumentList } from "@/components/DocumentList";
-import { ChatPanel } from "@/components/ChatPanel";
+import { ChatPanel, chatStorageKey } from "@/components/ChatPanel";
 
 export default function Home() {
   const router = useRouter();
@@ -39,7 +39,9 @@ export default function Home() {
 
   async function logout() {
     await api("/auth/logout", { method: "POST" }).catch(() => {});
-    router.replace("/login");
+    if (user) sessionStorage.removeItem(chatStorageKey(user.id));
+    // Full page load, not client navigation: guarantees no previous user's state survives in memory.
+    window.location.replace("/login");
   }
 
   if (!user) return <div className="p-8 text-sm text-zinc-500">Loading…</div>;
@@ -60,7 +62,7 @@ export default function Home() {
           <DocumentList docs={docs} onChange={loadDocs} />
         </aside>
         <main className="min-w-0 flex-1">
-          <ChatPanel hasReadyDocs={docs.some((d) => d.status === "ready")} />
+          <ChatPanel key={user.id} userId={user.id} hasReadyDocs={docs.some((d) => d.status === "ready")} />
         </main>
       </div>
     </div>
